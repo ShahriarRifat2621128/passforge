@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>PassForge — Password Generator & Strength Lab</title>
+<meta name="description" content="Generate strong passwords and passphrases locally in your browser. Entropy, crack-time estimates and pattern analysis. Nothing leaves your device.">
+<style>
+:root{
+  --bg:#141311; --bg2:#1b1a17; --surface:#201f1c; --surface2:#282622; --line:#35322c;
+  --text:#f2efe8; --muted:#a8a29a; --faint:#7c766c;
+  --accent:#e8a33d; --accent-ink:#241a08; --teal:#4fb3a9; --rose:#e06c5b; --lime:#9bc53d;
+  --shadow:0 24px 60px rgba(0,0,0,.45); --radius:18px;
+}
+html[data-theme="light"]{
+  --bg:#f4f1ea; --bg2:#ede8dd; --surface:#fffdf8; --surface2:#f6f2e9; --line:#e0d9ca;
+  --text:#26231e; --muted:#6d675c; --faint:#98917f;
+  --accent:#c47f1d; --accent-ink:#fff8ec; --shadow:0 24px 50px rgba(90,70,30,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(232,163,61,.14), transparent 60%),
+    radial-gradient(800px 520px at -10% 110%, rgba(79,179,169,.12), transparent 60%),
+    linear-gradient(160deg,var(--bg),var(--bg2));
+  color:var(--text); min-height:100vh; padding:28px 18px 48px;
+  transition:background .4s,color .4s;
+}
+.wrap{max-width:1080px;margin:0 auto}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.logo{width:52px;height:52px;border-radius:15px;background:linear-gradient(140deg,var(--accent),#c96f2e);
+  display:grid;place-items:center;box-shadow:var(--shadow);flex:0 0 auto}
+.logo svg{width:28px;height:28px}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.02em;line-height:1.05}
+h1 span{color:var(--accent)}
+.tag{color:var(--muted);font-size:14.5px;margin-top:4px;max-width:560px}
+.head-actions{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);
+  color:var(--muted);border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 0 rgba(155,197,61,.5);animation:pulse 2.2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(155,197,61,0)}100%{box-shadow:0 0 0 0 rgba(155,197,61,0)}}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;font-size:17px;transition:transform .15s,border-color .15s}
+.icon-btn:hover{transform:translateY(-1px);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;box-shadow:var(--shadow);animation:rise .55s cubic-bezier(.2,.8,.25,1) both}
+.card:nth-child(2){animation-delay:.08s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:16px}
+.tabs{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:4px;gap:4px;margin-bottom:18px}
+.tab{flex:1;padding:10px 6px;border-radius:9px;font-weight:700;font-size:14px;color:var(--muted);transition:all .2s}
+.tab.active{background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 16px rgba(232,163,61,.3)}
+.output-box{background:var(--bg2);border:1.5px dashed var(--line);border-radius:15px;padding:18px 16px;
+  display:flex;align-items:center;gap:10px;min-height:78px}
+#output{font-family:"Cascadia Code",Consolas,"SF Mono",Menlo,monospace;font-size:clamp(17px,2.6vw,23px);
+  font-weight:600;word-break:break-all;line-height:1.45;flex:1;letter-spacing:.01em}
+#output .d{color:var(--teal)} #output .s{color:var(--accent)} #output .u{color:var(--rose)}
+.out-btns{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+.mini{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;font-size:16px;transition:all .15s}
+.mini:hover{border-color:var(--accent);transform:translateY(-1px)}
+.mini.spin svg{animation:spin .5s ease}
+@keyframes spin{to{transform:rotate(360deg)}}
+.meter-wrap{margin:18px 0 6px}
+.meter-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+#strengthLabel{font-size:19px;font-weight:800}
+#entropy{color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
+.meter{height:11px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;margin-top:9px}
+#meterFill{height:100%;width:0;border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.25,1),background .4s}
+.segs{display:flex;gap:5px;margin-top:7px}
+.seg{flex:1;height:4px;border-radius:99px;background:var(--surface2);transition:background .35s}
+.crack{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+@media(max-width:560px){.crack{grid-template-columns:1fr}}
+.crack div{background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:12px 13px}
+.crack b{display:block;font-size:15.5px;margin-bottom:2px}
+.crack span{font-size:12px;color:var(--muted);line-height:1.4;display:block}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row label{font-size:14.5px;font-weight:600}
+.row small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:2px}
+.switch{position:relative;width:48px;height:27px;flex:0 0 auto}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;cursor:pointer;z-index:2;margin:0}
+.track{position:absolute;inset:0;border-radius:99px;background:var(--surface2);border:1px solid var(--line);transition:background .25s}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;
+  background:var(--muted);transition:all .25s}
+.switch input:checked + .track{background:var(--accent)}
+.switch input:checked + .track::after{left:24px;background:var(--accent-ink)}
+.switch input:focus-visible + .track{outline:2px solid var(--teal);outline-offset:2px}
+.len-row{display:flex;align-items:center;gap:16px;padding:6px 0 14px}
+.len-num{font-size:34px;font-weight:800;min-width:58px;text-align:center;font-variant-numeric:tabular-nums;color:var(--accent)}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;
+  background:var(--accent);border:3px solid var(--surface);box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);cursor:pointer}
+select,input[type=text],input[type=password]{font:inherit;color:var(--text);background:var(--bg2);
+  border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:14.5px}
+select:focus,input:focus{outline:2px solid var(--teal);outline-offset:1px}
+.big-btn{width:100%;margin-top:18px;padding:15px;border-radius:14px;background:linear-gradient(140deg,var(--accent),#c96f2e);
+  color:var(--accent-ink);font-size:16px;font-weight:800;letter-spacing:.01em;transition:transform .15s,box-shadow .15s;
+  box-shadow:0 12px 26px rgba(201,111,46,.32)}
+.big-btn:hover{transform:translateY(-2px)}
+.big-btn:active{transform:translateY(0) scale(.99)}
+.ghost-btn{padding:10px 15px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);
+  font-weight:700;font-size:13.5px;transition:all .15s}
+.ghost-btn:hover{border-color:var(--accent)}
+.hidden{display:none!important}
+.analyze-input{width:100%;font-family:Consolas,Menlo,monospace}
+.checks{margin-top:14px;display:grid;gap:8px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--muted);
+  background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;animation:rise .35s both}
+.check .ic{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;color:#141311}
+.check.ok .ic{background:var(--lime)} .check.bad .ic{background:var(--rose);color:#fff} .check.warn .ic{background:var(--accent)}
+.check b{color:var(--text)}
+.history{list-style:none;display:grid;gap:8px;max-height:300px;overflow:auto;padding-right:2px}
+.history li{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);
+  border-radius:11px;padding:10px 12px;font-family:Consolas,Menlo,monospace;font-size:13px;animation:rise .3s both}
+.history code{flex:1;word-break:break-all}
+.history .bits{font-family:inherit;color:var(--faint);font-size:11.5px;white-space:nowrap}
+.empty{color:var(--faint);font-size:13.5px;text-align:center;padding:20px 10px;border:1.5px dashed var(--line);border-radius:12px;line-height:1.55}
+.btn-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:14px}
+.note b{color:var(--text)}
+footer{margin-top:26px;text-align:center;color:var(--faint);font-size:12.5px;line-height:1.7}
+kbd{background:var(--surface2);border:1px solid var(--line);border-bottom-width:2.5px;border-radius:6px;padding:1px 7px;font-size:11.5px;font-family:inherit}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,80px);background:var(--text);color:var(--bg);
+  padding:12px 20px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:var(--shadow);opacity:0;transition:all .35s cubic-bezier(.2,.8,.25,1);z-index:50;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.preset{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);font-weight:700;font-size:12.5px}
+.preset:hover,.preset.active{border-color:var(--accent);color:var(--accent)}
+.char-grid{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.char-grid span{font-family:Consolas,monospace;font-size:12px;background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:3px 7px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#241a08" stroke-width="2.2" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><circle cx="12" cy="10.5" r="2.2" fill="#241a08" stroke="none"/><path d="M12 12.7V16"/></svg>
+    </div>
+    <div>
+      <h1>Pass<span>Forge</span></h1>
+      <p class="tag">Password generator &amp; strength lab. Forged locally with your browser's cryptographic random source — nothing is sent anywhere.</p>
+    </div>
+    <div class="head-actions">
+      <span class="pill"><span class="dot"></span>100% offline · no tracking</span>
+      <button class="icon-btn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="Generator">
+      <h2>Forge a password</h2>
+      <div class="presets" aria-label="Presets">
+        <button class="preset" data-preset="nist">NIST 16+</button>
+        <button class="preset" data-preset="bank">Bank-safe</button>
+        <button class="preset" data-preset="wifi">Wi-Fi</button>
+        <button class="preset" data-preset="memorable">Memorable</button>
+        <button class="preset" data-preset="max">Max 64</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-mode="password" role="tab">Password</button>
+        <button class="tab" data-mode="passphrase" role="tab">Passphrase</button>
+        <button class="tab" data-mode="pin" role="tab">PIN</button>
+      </div>
+
+      <div class="output-box">
+        <div id="output" aria-live="polite"></div>
+        <div class="out-btns">
+          <button class="mini" id="copyBtn" title="Copy (C)" aria-label="Copy password">⧉</button>
+          <button class="mini" id="regenBtn" title="Regenerate (G)" aria-label="Regenerate">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg>
+          </button>
+          <button class="mini" id="eyeBtn" title="Show / hide" aria-label="Show or hide password">👁</button>
+        </div>
+      </div>
+
+      <div class="meter-wrap">
+        <div class="meter-top">
+          <span id="strengthLabel">—</span>
+          <span id="entropy">— bits of entropy</span>
+        </div>
+        <div class="meter"><div id="meterFill"></div></div>
+        <div class="segs" id="segs"><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div></div>
+        <div class="crack">
+          <div><b id="crackOnline">—</b><span>Online attack, rate-limited login (100 guesses/sec)</span></div>
+          <div><b id="crackOffline">—</b><span>Offline, leaked fast hash (10 billion/sec)</span></div>
+          <div><b id="crackBcrypt">—</b><span>Offline, bcrypt-hashed (10 thousand/sec)</span></div>
+        </div>
+      </div>
+
+      <div id="passwordOpts">
+        <div class="len-row">
+          <div><label for="length" style="font-weight:700;font-size:14.5px">Length</label>
+          <small style="display:block;color:var(--muted);font-size:12.5px">16+ recommended</small></div>
+          <input type="range" id="length" min="8" max="64" value="20">
+          <div class="len-num" id="lengthNum">20</div>
+        </div>
+        <div class="row"><label>Uppercase <small>A–Z</small></label><span class="switch"><input type="checkbox" id="optUpper" checked><span class="track"></span></span></div>
+        <div class="row"><label>Lowercase <small>a–z</small></label><span class="switch"><input type="checkbox" id="optLower" checked><span class="track"></span></span></div>
+        <div class="row"><label>Digits <small>0–9</small></label><span class="switch"><input type="checkbox" id="optDigits" checked><span class="track"></span></span></div>
+        <div class="row"><label>Symbols <small>!@#$%^&amp;* and more</small></label><span class="switch"><input type="checkbox" id="optSymbols" checked><span class="track"></span></span></div>
+        <div class="row"><label>Exclude look-alikes <small>Removes O 0 l 1 I — easier to read aloud</small></label><span class="switch"><input type="checkbox" id="optAmbiguous"><span class="track"></span></span></div>
+        <div class="row"><label>Guarantee every type <small>At least one character from each enabled set</small></label><span class="switch"><input type="checkbox" id="optRequire" checked><span class="track"></span></span></div>
+        <div class="row"><label>Pronounceable <small>Alternating consonant/vowel, easier to say</small></label><span class="switch"><input type="checkbox" id="optPronounce"><span class="track"></span></span></div>
+        <div class="row"><label>Exclude characters <small>Custom characters to never use</small></label><input type="text" id="excludeChars" placeholder="e.g. &lt;&gt;{}" style="width:130px" autocomplete="off"></div>
+        <div class="row"><label>Auto-hide after copy <small>Hide output 10s after copying</small></label><span class="switch"><input type="checkbox" id="optAutoHide" checked><span class="track"></span></span></div>
+        <div class="row"><label>Clear clipboard <small>Best-effort clear 30s after copy</small></label><span class="switch"><input type="checkbox" id="optClearClip"><span class="track"></span></span></div>
+      </div>
+      <div id="passphraseOpts" class="hidden">
+        <div class="len-row">
+          <div><label for="wordCount" style="font-weight:700;font-size:14.5px">Words</label>
+          <small style="display:block;color:var(--muted);font-size:12.5px">5+ recommended</small></div>
+          <input type="range" id="wordCount" min="3" max="10" value="5">
+          <div class="len-num" id="wordNum">5</div>
+        </div>
+        <div class="row"><label>Separator</label>
+          <select id="separator"><option value="-">hyphen -</option><option value=".">dot .</option><option value="_">underscore _</option><option value=" ">space</option><option value="">none</option></select></div>
+        <div class="row"><label>Capitalize each word</label><span class="switch"><input type="checkbox" id="optCap" checked><span class="track"></span></span></div>
+        <div class="row"><label>Add a number <small>Random 2-digit number at the end</small></label><span class="switch"><input type="checkbox" id="optNum" checked><span class="track"></span></span></div>
+        <div class="row"><label>Add a symbol</label><span class="switch"><input type="checkbox" id="optSym"><span class="track"></span></span></div>
+      </div>
+
+      <div id="pinOpts" class="hidden">
+        <div class="len-row">
+          <div><label for="pinLength" style="font-weight:700;font-size:14.5px">Digits</label>
+          <small style="display:block;color:var(--muted);font-size:12.5px">For device locks &amp; SIMs</small></div>
+          <input type="range" id="pinLength" min="4" max="12" value="6">
+          <div class="len-num" id="pinNum">6</div>
+        </div>
+        <p class="note">A PIN is only safe where attempts are limited (phone lock, ATM). Never use a PIN as a website password.</p>
+      </div>
+
+      <button class="big-btn" id="generateBtn">⚒ Forge new password</button>
+      <div class="btn-row">
+        <select id="bulkCount" aria-label="Bulk count"><option>5</option><option selected>10</option><option>25</option><option>50</option></select>
+        <button class="ghost-btn" id="bulkBtn">Generate bulk</button>
+        <button class="ghost-btn" id="copyAllBtn">Copy all history</button>
+        <button class="ghost-btn" id="encryptBtn">Encrypted export</button>
+        <button class="ghost-btn" id="downloadBtn">Download history (.txt)</button>
+      </div>
+    </section>
+
+    <div style="display:grid;gap:18px">
+      <section class="card" aria-label="Analyzer">
+        <h2>Test your own password</h2>
+        <input class="analyze-input" type="password" id="analyzeInput" placeholder="Type or paste a password to analyze…" autocomplete="off" spellcheck="false">
+        <div class="btn-row">
+          <button class="ghost-btn" id="analyzeEye">Show</button>
+          <button class="ghost-btn" id="analyzeClear">Clear</button>
+        </div>
+        <div class="char-grid" id="charGrid" aria-label="Character breakdown"></div>
+        <div class="checks" id="checks">
+          <div class="empty">Analysis runs only on this device.<br>Your password is never stored or sent.</div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="History">
+        <h2>Session history</h2>
+        <ul class="history" id="history"></ul>
+        <div class="empty" id="historyEmpty">Nothing forged yet this session.<br>History lives in memory only and vanishes when you close this tab — by design.</div>
+        <div class="btn-row"><button class="ghost-btn" id="clearHistory">Clear history</button></div>
+        <p class="note"><b>How to use:</b> forge, copy, paste it into your password manager, then clear history. Reuse is the #1 way accounts fall — one unique password per site.</p>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    Press <kbd>G</kbd> to regenerate · <kbd>C</kbd> to copy<br>
+    PassForge — built as a single offline HTML file. Randomness: <b>crypto.getRandomValues</b> with rejection sampling (no modulo bias).
+  </footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SETS = {
+  upper:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  lower:"abcdefghijklmnopqrstuvwxyz",
+  digits:"0123456789",
+  symbols:"!@#$%^&*()-_=+[]{};:,.<>?/~"
+};
+const AMBIGUOUS = "O0l1I";
+/* word list, deduplicated below; entropy per word = log2(list size) */
+const WORDS = ("apple river tiger mountain silver garden ocean rocket velvet harbor lantern meadow copper willow falcon marble "
++"breeze canyon dolphin ember forest glacier harvest island jungle kettle lemon magnet nectar orchard pebble quartz rainbow "
++"saddle temple umbrella valley walnut yellow zephyr anchor beacon cinder desert engine feather granite horizon ivory juniper "
++"karma lagoon meteor nutmeg oasis pioneer quilt raven saffron tundra urban violet whisper xenon yonder zenith almond birch "
++"cobalt dahlia eclipse fjord garnet hazel indigo jasmine kelp lilac mosaic nomad onyx papaya quiver rowan sorrel topaz "
++"urchin velour walrus yarrow zinc amber basil cedar delta elm flint grove heather iris jade krill lotus misty north "
++"opal pine quill reef sage thistle umber vine wren yarn zircon atlas breeze2 comet dune echo fern glade heron "
++"inlet jasper kestrel larch maple nutmeg2 otter poppy quarry ridge spruce talon umbra vervain wisp yew zinnia alder "
++"briar clover dune2 elder fennel gorse holly inkberry juniper2 knoll laurel mulberry nettle oleander primrose quince russet sorrel2 "
++"tansy ursinia verbena wisteria yucca zelkova acorn barley chestnut damson elder2 fig ginger hawthorn ilama jujube kiwi "
++"loquat medlar nashi olive persimmon quince2 rambutan sloe tamarind ugli vanilla wampee xigua yam zucchini apricot blackberry "
++"cranberry dewberry elderberry fig2 grape huckleberry ilama2 jostaberry kumquat loganberry mulberry2 nectarine orange pawpaw").split(/\s+/).map(w=>w.replace(/\d+$/,""));
+const WORD_LIST=[...new Set(WORDS)];
+const COMMON = ["password","123456","qwerty","letmein","admin","welcome","monkey","dragon","football","iloveyou","sunshine","princess","baseball","superman","trustno1","starwars","whatever","freedom","shadow","master","killer","hunter","charlie","aa123456","donald","bangladesh","dhaka","cricket","tiger","love","secret","hello","computer","internet","samsung","google","facebook","youtube"];
+
+let mode = "password", current = "", visible = true;
+const history = [];
+
+/* unbiased random integer in [0, max) via rejection sampling */
+function randInt(max){
+  const limit = Math.floor(4294967296 / max) * max;
+  const buf = new Uint32Array(1);
+  do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+  return buf[0] % max;
+}
+const pick = str => str[randInt(str.length)];
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){ const j=randInt(i+1); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+function activeSets(){
+  const chosen = [];
+  if($("optUpper").checked) chosen.push(SETS.upper);
+  if($("optLower").checked) chosen.push(SETS.lower);
+  if($("optDigits").checked) chosen.push(SETS.digits);
+  if($("optSymbols").checked) chosen.push(SETS.symbols);
+  if(!chosen.length) chosen.push(SETS.lower);
+  const excl = ($("excludeChars")?.value||"") + ($("optAmbiguous").checked?AMBIGUOUS:"");
+  if(excl) return chosen.map(s=>[...s].filter(c=>!excl.includes(c)).join("")).filter(Boolean);
+  return chosen;
+}
+
+function generate(){
+  if(mode === "pin"){
+    const n = +$("pinLength").value;
+    let pin = "";
+    for(let i=0;i<n;i++) pin += randInt(10);
+    return { value: pin, bits: n * Math.log2(10) };
+  }
+  if(mode === "passphrase"){
+    const n = +$("wordCount").value;
+    const words = [];
+    for(let i=0;i<n;i++){
+      let w = WORD_LIST[randInt(WORD_LIST.length)];
+      if($("optCap").checked) w = w[0].toUpperCase() + w.slice(1);
+      words.push(w);
+    }
+    let value = words.join($("separator").value);
+    let bits = n * Math.log2(WORD_LIST.length);
+    if($("optNum").checked){ value += ($("separator").value || "") + (10 + randInt(90)); bits += Math.log2(90); }
+    if($("optSym").checked){ value += pick("!@#$%^&*"); bits += 3; }
+    return { value, bits };
+  }
+  if($("optPronounce").checked){
+    const cons="bcdfghjklmnpqrstvwxz", vow="aeiouy", len2=+$("length").value; let out="";
+    for(let i=0;i<len2;i++){ let c=i%2?pick(vow):pick(cons); if(i%5===0)c=c.toUpperCase(); out+=c; }
+    if($("optDigits").checked) out+=randInt(10);
+    if($("optSymbols").checked) out+=pick("!@#$%^&*");
+    return {value:out,bits:len2*Math.log2(20)};
+  }
+  const sets = activeSets();
+  const pool = sets.join("");
+  const len = Math.max(+$("length").value, sets.length);
+  const chars = [];
+  if($("optRequire").checked) for(const s of sets) chars.push(pick(s));
+  while(chars.length < len) chars.push(pick(pool));
+  return { value: shuffle(chars).join(""), bits: len * Math.log2(pool.length) };
+}
+
+function strength(bits){
+  if(bits < 36)  return {label:"Weak",        color:"#e06c5b", segs:1};
+  if(bits < 60)  return {label:"Fair",        color:"#e08a3d", segs:2};
+  if(bits < 80)  return {label:"Strong",      color:"#e8c33d", segs:3};
+  if(bits < 110) return {label:"Very strong", color:"#9bc53d", segs:4};
+  return {label:"Fortress", color:"#4fb3a9", segs:5};
+}
+function humanTime(seconds){
+  if(!isFinite(seconds)) return "heat-death of the universe";
+  const units = [[31557600e9,"billion years"],[31557600e6,"million years"],[31557600,"years"],
+                 [86400,"days"],[3600,"hours"],[60,"minutes"],[1,"seconds"]];
+  for(const [size,name] of units){
+    if(seconds >= size){
+      const v = seconds / size;
+      return (v >= 100 ? Math.round(v).toLocaleString() : v.toFixed(v<10?1:0)) + " " + name;
+    }
+  }
+  return "under a second";
+}
+function crackTimes(bits){
+  const guesses = Math.pow(2, bits - 1); /* average: half the keyspace */
+  return {
+    online:  humanTime(guesses / 100),
+    offline: humanTime(guesses / 1e10),
+    bcrypt:  humanTime(guesses / 1e4)
+  };
+}
+
+function renderOutput(){
+  const el = $("output");
+  if(!visible){ el.textContent = "•".repeat(Math.min(current.length, 40)); return; }
+  el.innerHTML = [...current].map(c => {
+    const cls = /[0-9]/.test(c) ? "d" : /[A-Z]/.test(c) ? "u" : /[a-z]/.test(c) ? "" : "s";
+    const safe = c.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    return cls ? `<span class="${cls}">${safe}</span>` : safe;
+  }).join("");
+}
+function renderStrength(bits){
+  const s = strength(bits), t = crackTimes(bits);
+  $("strengthLabel").textContent = s.label;
+  $("strengthLabel").style.color = s.color;
+  $("entropy").textContent = Math.round(bits) + " bits of entropy";
+  const fill = $("meterFill");
+  fill.style.width = Math.min(100, bits / 128 * 100) + "%";
+  fill.style.background = s.color;
+  [...$("segs").children].forEach((seg,i)=> seg.style.background = i < s.segs ? s.color : "");
+  $("crackOnline").textContent = t.online;
+  $("crackOffline").textContent = t.offline;
+  $("crackBcrypt").textContent = t.bcrypt;
+}
+function addHistory(value, bits){
+  history.unshift({value, bits: Math.round(bits)});
+  if(history.length > 50) history.pop();
+  renderHistory();
+}
+function renderHistory(){
+  const ul = $("history");
+  ul.innerHTML = "";
+  $("historyEmpty").classList.toggle("hidden", history.length > 0);
+  for(const item of history){
+    const li = document.createElement("li");
+    const code = document.createElement("code"); code.textContent = item.value;
+    const bits = document.createElement("span"); bits.className = "bits"; bits.textContent = item.bits + " bits";
+    const btn = document.createElement("button"); btn.className = "mini"; btn.textContent = "⧉";
+    btn.title = "Copy"; btn.setAttribute("aria-label","Copy from history");
+    btn.onclick = () => copyText(item.value);
+    li.append(code, bits, btn);
+    ul.appendChild(li);
+  }
+}
+function forge(record = true){
+  const {value, bits} = generate();
+  current = value;
+  renderOutput(); renderStrength(bits);
+  if(record) addHistory(value, bits);
+  return {value, bits};
+}
+let toastTimer;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); toast("Copied — paste it into your password manager"); }
+  catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+    toast("Copied — paste it into your password manager");
+  }
+}
+
+/* ---------- analyzer ---------- */
+function analyze(pw){
+  const box = $("checks");
+  if(!pw){ box.innerHTML = '<div class="empty">Analysis runs only on this device.<br>Your password is never stored or sent.</div>'; return; }
+  let pool = 0;
+  if(/[a-z]/.test(pw)) pool += 26;
+  if(/[A-Z]/.test(pw)) pool += 26;
+  if(/[0-9]/.test(pw)) pool += 10;
+  if(/[^A-Za-z0-9]/.test(pw)) pool += 33;
+  let bits = pw.length * Math.log2(Math.max(pool,2));
+  const lower = pw.toLowerCase();
+  const checks = [];
+  const add = (level, html) => checks.push({level, html});
+
+  const commonHit = COMMON.find(w => lower.includes(w));
+  if(commonHit){ bits = Math.min(bits, 18); add("bad", `<b>Contains a very common word</b> (“${commonHit}”). Attackers try these first, with every number/symbol variation.`); }
+  if(/(.)\1{2,}/.test(pw)){ bits -= 8; add("warn", "<b>Repeated characters</b> (like “aaa”) shrink the search space."); }
+  if(/(?:012|123|234|345|456|567|678|789|abc|bcd|cde|def|xyz)/i.test(pw)){ bits -= 8; add("warn", "<b>Sequence found</b> (123 / abc style). Sequences are guessed early."); }
+  if(/(?:qwerty|asdf|zxcv|qaz|wsx|1q2w)/i.test(pw)){ bits -= 10; add("bad", "<b>Keyboard walk</b> detected (qwerty-style). These are in every cracking dictionary."); }
+  if(/(?:19|20)\d{2}/.test(pw)){ bits -= 6; add("warn", "<b>Looks like a year.</b> Birth years are among the first things tried."); }
+  if(pw.length < 12) add("bad", `<b>Too short:</b> ${pw.length} characters. Aim for 16+ — length beats complexity.`);
+  else if(pw.length < 16) add("warn", `<b>Decent length</b> (${pw.length}), but 16+ is the modern sweet spot.`);
+  else add("ok", `<b>Great length:</b> ${pw.length} characters. Length is the strongest lever you have.`);
+  const types = [/[a-z]/,/[A-Z]/,/[0-9]/,/[^A-Za-z0-9]/].filter(r=>r.test(pw)).length;
+  if(types >= 3) add("ok", `<b>${types} character types</b> mixed in — good variety.`);
+  else add("warn", `Only <b>${types} character type${types>1?"s":""}</b>. Mixing cases, digits and symbols helps — or go longer instead.`);
+  bits = Math.max(bits, 4);
+  const s = strength(bits), t = crackTimes(bits);
+  $("charGrid").innerHTML=[...pw].map(c=>`<span>${c.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</span>`).join("");
+  box.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "check " + (s.segs>=4 ? "ok" : s.segs>=3 ? "warn" : "bad");
+  head.innerHTML = `<span class="ic">${s.segs>=3?"✓":"!"}</span><span><b>${s.label}</b> — about ${Math.round(bits)} bits. Offline fast-hash crack time: <b>${t.offline}</b>.</span>`;
+  box.appendChild(head);
+  for(const c of checks){
+    const div = document.createElement("div");
+    div.className = "check " + c.level;
+    div.innerHTML = `<span class="ic">${c.level==="ok"?"✓":c.level==="warn"?"~":"!"}</span><span>${c.html}</span>`;
+    box.appendChild(div);
+  }
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active");
+    mode = tab.dataset.mode;
+    $("passwordOpts").classList.toggle("hidden", mode!=="password");
+    $("passphraseOpts").classList.toggle("hidden", mode!=="passphrase");
+    $("pinOpts").classList.toggle("hidden", mode!=="pin");
+    $("generateBtn").textContent = mode==="pin" ? "⚒ Forge new PIN" : mode==="passphrase" ? "⚒ Forge new passphrase" : "⚒ Forge new password";
+    forge();
+  };
+});
+const bindRange = (id, label) => $(id).addEventListener("input", e => { $(label).textContent = e.target.value; forge(false); });
+bindRange("length","lengthNum"); bindRange("wordCount","wordNum"); bindRange("pinLength","pinNum");
+["optUpper","optLower","optDigits","optSymbols","optAmbiguous","optRequire","optCap","optNum","optSym","separator"]
+  .forEach(id => $(id).addEventListener("change", () => forge(false)));
+$("generateBtn").onclick = () => forge();
+$("regenBtn").onclick = e => { e.currentTarget.classList.remove("spin"); void e.currentTarget.offsetWidth; e.currentTarget.classList.add("spin"); forge(); };
+$("copyBtn").onclick = () => copyText(current);
+$("eyeBtn").onclick = () => { visible = !visible; $("eyeBtn").textContent = visible ? "👁" : "🙈"; renderOutput(); };
+$("bulkBtn").onclick = () => { for(let i=0;i<10;i++) forge(); toast("10 fresh passwords added to history"); };
+$("clearHistory").onclick = () => { history.length = 0; renderHistory(); toast("History cleared from memory"); };
+$("downloadBtn").onclick = () => {
+  if(!history.length){ toast("Forge something first"); return; }
+  const text = "PassForge — generated " + new Date().toLocaleString() + "\nStore these in a password manager, then delete this file.\n\n" +
+    history.map(h => h.value + "   (" + h.bits + " bits)").join("\n") + "\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type:"text/plain"}));
+  a.download = "passforge-passwords.txt"; a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Downloaded — delete the file after saving to your manager");
+};
+$("analyzeInput").addEventListener("input", e => analyze(e.target.value));
+$("analyzeEye").onclick = e => {
+  const inp = $("analyzeInput");
+  inp.type = inp.type === "password" ? "text" : "password";
+  e.target.textContent = inp.type === "password" ? "Show" : "Hide";
+};
+$("analyzeClear").onclick = () => { $("analyzeInput").value = ""; analyze(""); };
+$("themeBtn").onclick = () => {
+  const html = document.documentElement;
+  html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+  try{ localStorage.setItem("passforge-theme", html.dataset.theme); }catch(e){}
+};
+try{
+  const saved = localStorage.getItem("passforge-theme");
+  if(saved) document.documentElement.dataset.theme = saved;
+}catch(e){}
+document.addEventListener("keydown", e => {
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if(e.key.toLowerCase() === "g") forge();
+  if(e.key.toLowerCase() === "c") copyText(current);
+});
+const PRESETS={nist:{mode:"password",len:16,upper:1,lower:1,digits:1,symbols:1},bank:{mode:"password",len:20,upper:1,lower:1,digits:1,symbols:0},wifi:{mode:"password",len:24,upper:1,lower:1,digits:1,symbols:1},memorable:{mode:"passphrase",words:6},max:{mode:"password",len:64,upper:1,lower:1,digits:1,symbols:1}};
+document.querySelectorAll(".preset").forEach(b=>b.onclick=()=>{const p=PRESETS[b.dataset.preset];document.querySelectorAll(".preset").forEach(x=>x.classList.remove("active"));b.classList.add("active");
+ document.querySelector(`[data-mode="${p.mode}"]`).click();
+ if(p.len){$("length").value=p.len;$("lengthNum").textContent=p.len;$("optUpper").checked=!!p.upper;$("optLower").checked=!!p.lower;$("optDigits").checked=!!p.digits;$("optSymbols").checked=!!p.symbols;}
+ if(p.words){$("wordCount").value=p.words;$("wordNum").textContent=p.words;}
+ forge(); toast("Preset applied: "+b.textContent);});
+$("bulkBtn").onclick=()=>{const n=+$("bulkCount").value;for(let i=0;i<n;i++)forge();toast(n+" fresh passwords added");};
+$("copyAllBtn").onclick=()=>history.length?copyText(history.map(h=>h.value).join("\n")):toast("Forge something first");
+$("encryptBtn").onclick=async()=>{ if(!history.length){toast("Forge something first");return;}
+ const pass=prompt("Set a passphrase for encrypted export (remember it — cannot recover):"); if(!pass)return;
+ const enc=new TextEncoder(), salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+ const keyMat=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveKey"]);
+ const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:210000,hash:"SHA-256"},keyMat,{name:"AES-GCM",length:256},false,["encrypt"]);
+ const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(history.map(h=>h.value).join("\n")));
+ const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+ const blob=new Blob([JSON.stringify({app:"PassForge",kdf:"PBKDF2-SHA256-210k",cipher:"AES-256-GCM",salt:b64(salt),iv:b64(iv),data:b64(ct)},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="passforge-encrypted.json";a.click();URL.revokeObjectURL(a.href);toast("Encrypted export saved");};
+const _copy=copyText; copyText=async t=>{await _copy(t);
+ if($("optAutoHide")?.checked) setTimeout(()=>{visible=false;$("eyeBtn").textContent="🙈";renderOutput();},10000);
+ if($("optClearClip")?.checked) setTimeout(async()=>{try{await navigator.clipboard.writeText("");toast("Clipboard cleared");}catch(e){}},30000);};
+["optPronounce","excludeChars"].forEach(id=>$(id).addEventListener("change",()=>forge(false)));
+forge();
+</script>
+</body>
+</html>
