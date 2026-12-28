@@ -2,7 +2,6 @@ name: Extract
 on: workflow_dispatch
 permissions:
   contents: write
-  workflows: write
 jobs:
   extract:
     runs-on: ubuntu-latest
@@ -14,7 +13,9 @@ jobs:
           SRC=$(dirname $(find /tmp/pf -name index.html | head -1))
           echo "SRC=$SRC"
           cp -a "$SRC"/. .
-          rm -f passforge-upload.zip .github/workflows/unzip.yml
+          cp .github/workflows/release.yml release-workflow.yml.txt
+          find .github/workflows -type f ! -name unzip.yml -delete
+          rm -f passforge-upload.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
